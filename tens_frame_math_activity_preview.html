@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ten Frame Math Activity</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #cceeff, #ffffff);
+    text-align: center;
+    padding: 20px;
+  }
+
+  h1 {
+    color: #1e3a5f;
+    margin-bottom: 10px;
+  }
+
+  #game {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+  }
+
+  #question {
+    font-size: 2rem;
+    margin: 20px 0;
+    color: #1e3a5f;
+    min-height: 50px;
+  }
+
+  .frame-container {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+  }
+
+  .ten-frame {
+    display: grid;
+    grid-template-columns: repeat(5, 70px);
+    gap: 10px;
+    background: #f0f8ff;
+    padding: 15px;
+    border-radius: 15px;
+    border: 4px solid #4da6ff;
+  }
+
+  .cell {
+    width: 70px;
+    height: 70px;
+    border: 3px solid #4da6ff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+  }
+
+  .counter {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ff5e5e;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  .counter:hover {
+    transform: scale(1.1);
+  }
+
+  .hidden {
+    visibility: hidden;
+  }
+
+  #directions {
+    font-size: 1.2rem;
+    color: #444;
+    margin-bottom: 10px;
+  }
+
+  .answers {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+  }
+
+  .answer-btn {
+    font-size: 2rem;
+    width: 90px;
+    height: 90px;
+    border: none;
+    border-radius: 20px;
+    background: #ffd54f;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+
+  .answer-btn:hover {
+    transform: scale(1.08);
+    background: #ffca28;
+  }
+
+  #feedback {
+    font-size: 2rem;
+    font-weight: bold;
+    min-height: 50px;
+    margin-top: 20px;
+  }
+
+  #score {
+    font-size: 1.3rem;
+    margin-top: 10px;
+    color: #333;
+  }
+
+  #playAgain {
+    display: none;
+    margin-top: 25px;
+    padding: 15px 30px;
+    font-size: 1.2rem;
+    border: none;
+    border-radius: 15px;
+    background: #4caf50;
+    color: white;
+    cursor: pointer;
+  }
+
+  #playAgain:hover {
+    background: #43a047;
+  }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <h1>Ten Frame Math Fun</h1>
+
+  <div id="directions"></div>
+  <div id="question"></div>
+
+  <div class="frame-container" id="frames"></div>
+
+  <div class="answers" id="answers"></div>
+
+  <div id="feedback"></div>
+  <div id="score">Score: 0 / 10</div>
+
+  <button id="playAgain">Play Again</button>
+</div>
+
+<script>
+const directions = document.getElementById('directions');
+const questionEl = document.getElementById('question');
+const framesEl = document.getElementById('frames');
+const answersEl = document.getElementById('answers');
+const feedbackEl = document.getElementById('feedback');
+const scoreEl = document.getElementById('score');
+const playAgainBtn = document.getElementById('playAgain');
+
+let score = 0;
+let questionCount = 0;
+let currentAnswer = 0;
+let currentType = '';
+let subtractionStart = 0;
+let subtractionTakeAway = 0;
+let removedCounters = 0;
+
+function speak(text) {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utterance);
+}
+
+function createTenFrame(number, clickable = false, mode = 'normal', addend = 0) {
+  const frame = document.createElement('div');
+  frame.className = 'ten-frame';
+
+  let added = 0;
+
+  for (let i = 0; i < 10; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+
+    // ADDITION BASE + COUNT ON (YELLOW)
+    if (mode === 'addition') {
+      if (i < number) {
+        const counter = document.createElement('div');
+        counter.className = 'counter';
+        cell.appendChild(counter);
+      } else {
+        cell.addEventListener('click', () => {
+          if (added < addend && !cell.querySelector('.counter')) {
+            const counter = document.createElement('div');
+            counter.className = 'counter';
+            counter.style.background = '#ffd54f';
+            cell.appendChild(counter);
+            added++;
+
+            if (added === addend) {
+              feedbackEl.textContent = 'Now choose the answer!';
+              speak('Now choose the answer');
+            }
+          }
+        });
+      }
+    }
+
+    // SUBTRACTION MODE (CLICK TO REMOVE RED COUNTERS)
+    else {
+      if (i < number) {
+        const counter = document.createElement('div');
+        counter.className = 'counter';
+
+        if (clickable) {
+          counter.addEventListener('click', () => {
+            if (!counter.classList.contains('hidden') && removedCounters < subtractionTakeAway) {
+              counter.classList.add('hidden');
+              removedCounters++;
+
+              if (removedCounters === subtractionTakeAway) {
+                feedbackEl.textContent = 'Now choose the answer!';
+                speak('Now choose the answer');
+              }
+            }
+          });
+        }
+
+        cell.appendChild(counter);
+      }
+    }
+
+    frame.appendChild(cell);
+  }
+
+  return frame;
+}
+
+function generateAnswers(correct) {
+  let answers = [correct];
+
+  while (answers.length < 4) {
+    let wrong = Math.floor(Math.random() * 11);
+    if (!answers.includes(wrong)) {
+      answers.push(wrong);
+    }
+  }
+
+  answers.sort(() => Math.random() - 0.5);
+
+  answersEl.innerHTML = '';
+
+  answers.forEach(num => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = num;
+
+    btn.addEventListener('click', () => checkAnswer(num));
+
+    answersEl.appendChild(btn);
+  });
+}
+
+function checkAnswer(choice) {
+  if (currentType === 'subtraction' && removedCounters < subtractionTakeAway) {
+    feedbackEl.textContent = 'Click the circles to take them away first!';
+    speak('Click the circles to take them away first');
+    return;
+  }
+
+  // WRONG ANSWER: count question and move on
+  if (choice !== currentAnswer) {
+    feedbackEl.textContent = '❌ Try Again Next One';
+    feedbackEl.style.color = 'red';
+    speak('Next one');
+
+    questionCount++;
+    scoreEl.textContent = `Score: ${score} / ${questionCount}`;
+
+    if (questionCount >= 10) {
+      endGame();
+    } else {
+      setTimeout(newQuestion, 1200);
+    }
+    return;
+  }
+
+  // CORRECT ANSWER
+  feedbackEl.textContent = '🎉 Correct!';
+  feedbackEl.style.color = 'green';
+  speak('Correct');
+  score++;
+  questionCount++;
+
+  scoreEl.textContent = `Score: ${score} / ${questionCount}`;
+
+  if (questionCount >= 10) {
+    endGame();
+  } else {
+    setTimeout(newQuestion, 1500);
+  }
+}
+
+function newQuestion() {
+  feedbackEl.textContent = '';
+  framesEl.innerHTML = '';
+  answersEl.innerHTML = '';
+  removedCounters = 0;
+
+  const type = Math.random() < 0.5 ? 'addition' : 'subtraction';
+  currentType = type;
+
+  if (type === 'addition') {
+    let num1 = Math.floor(Math.random() * 6);
+    let num2 = Math.floor(Math.random() * (11 - num1));
+
+    currentAnswer = num1 + num2;
+
+    directions.textContent = 'Click the empty boxes to add yellow counters and count on.';
+    questionEl.textContent = `${num1} + ${num2} = ?`;
+
+    // single ten frame for counting on
+    framesEl.appendChild(createTenFrame(num1, false, 'addition', num2));
+
+    generateAnswers(currentAnswer);
+
+    speak(`Start with ${num1}. Add ${num2}`);
+
+  } else {
+    subtractionStart = Math.floor(Math.random() * 6) + 5;
+    subtractionTakeAway = Math.floor(Math.random() * subtractionStart) + 1;
+
+    currentAnswer = subtractionStart - subtractionTakeAway;
+
+    directions.textContent = 'Click the circles to take them away. Then choose the answer.';
+    questionEl.textContent = `${subtractionStart} - ${subtractionTakeAway} = ?`;
+
+    framesEl.appendChild(createTenFrame(subtractionStart, true));
+
+    generateAnswers(currentAnswer);
+
+    speak(`Start with ${subtractionStart}. Take away ${subtractionTakeAway}`);
+  }
+}
+
+function endGame() {
+  framesEl.innerHTML = '';
+  answersEl.innerHTML = '';
+  directions.textContent = '';
+  questionEl.textContent = 'Great Job!';
+  feedbackEl.textContent = `Final Score: ${score} out of 10`;
+  feedbackEl.style.color = '#1e3a5f';
+
+  speak(`Great job! You scored ${score} out of 10`);
+
+  playAgainBtn.style.display = 'inline-block';
+}
+
+playAgainBtn.addEventListener('click', () => {
+  score = 0;
+  questionCount = 0;
+  scoreEl.textContent = 'Score: 0 / 10';
+  playAgainBtn.style.display = 'none';
+  newQuestion();
+});
+
+newQuestion();
+</script>
+
+</body>
+</html>
